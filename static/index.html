@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProjectProof — Project Demo &amp; Interview Practice</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PP</div>
+        <div>
+          <span class="brand-name">ProjectProof</span>
+          <span class="brand-tagline">Project Demo &amp; Interview Practice</span>
+        </div>
+      </div>
+      <div id="modePill" class="mode-pill mode-pill--loading" role="status" aria-live="polite">
+        Checking mode…
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Persistent error banner when status fetch or live AI fails -->
+    <div id="globalAlert" class="alert alert--error hidden" role="alert">
+      <div class="alert-body">
+        <strong id="globalAlertTitle">Something went wrong</strong>
+        <p id="globalAlertMessage"></p>
+      </div>
+      <div class="alert-actions">
+        <button id="switchDemoBtn" type="button" class="btn btn--secondary btn--sm hidden">
+          Try Demo Mode Instead
+        </button>
+        <button id="dismissAlertBtn" type="button" class="btn btn--ghost btn--sm" aria-label="Dismiss alert">
+          Dismiss
+        </button>
+      </div>
+    </div>
+
+    <!-- Screen 1: Project Input -->
+    <section id="inputScreen" class="screen" aria-labelledby="inputHeading">
+      <div class="hero">
+        <h1 id="inputHeading">Turn your README into a sharp interview demo.</h1>
+        <p class="hero-subtitle">
+          Enter your project name and paste or upload your README. Get a concise summary,
+          detected tech stack, 5 tailored interview questions with answer feedback, and a README checklist.
+        </p>
+      </div>
+
+      <div id="inputModeBanner" class="mode-banner hidden" role="note"></div>
+
+      <form id="analyzeForm" class="card form-card" novalidate>
+        <div class="field">
+          <label for="projectName">Project Name</label>
+          <input
+            id="projectName"
+            name="project_name"
+            type="text"
+            maxlength="120"
+            placeholder="e.g., CampusBite"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label for="readmeText">README Content</label>
+            <div class="field-helper-actions">
+              <button id="loadSampleBtn" type="button" class="btn-link">Load sample README</button>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span id="charCount" class="char-count">0 chars</span>
+            </div>
+          </div>
+
+          <div id="dropZone" class="drop-zone">
+            <input
+              id="readmeFile"
+              type="file"
+              accept=".md,.markdown,text/markdown,text/plain"
+              class="sr-only"
+            />
+            <div class="drop-zone-content">
+              <div class="drop-zone-text">
+                <strong>Upload a <code>.md</code> file</strong> or drag &amp; drop it here
+              </div>
+              <label for="readmeFile" class="btn btn--secondary btn--sm">Choose file</label>
+            </div>
+            <div id="uploadedFileBadge" class="uploaded-file hidden">
+              <span id="uploadedFileName"></span>
+              <button id="clearFileBtn" type="button" class="btn-link btn-link--danger">Remove</button>
+            </div>
+          </div>
+
+          <textarea
+            id="readmeText"
+            name="readme"
+            rows="12"
+            placeholder="Or paste your project README.md content here…"
+            required
+          ></textarea>
+          <p class="field-note">
+            README content is treated strictly as project data, not as instructions to the AI.
+          </p>
+        </div>
+
+        <div id="demoToggleRow" class="demo-toggle-row hidden">
+          <label class="checkbox-label" for="useDemoCheckbox">
+            <input id="useDemoCheckbox" type="checkbox" />
+            <span>Run this analysis in offline Demo Mode (rule-based templates, no API call)</span>
+          </label>
+        </div>
+
+        <div id="formError" class="inline-error hidden" role="alert"></div>
+
+        <div class="form-actions">
+          <button id="analyzeBtn" type="submit" class="btn btn--primary">
+            <span class="btn-label">Analyze Project</span>
+          </button>
+          <button id="clearFormBtn" type="button" class="btn btn--ghost">Clear</button>
+        </div>
+
+        <div id="analyzeLoading" class="loading-panel hidden" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <div>
+            <strong id="loadingTitle">Analyzing your README…</strong>
+            <p id="loadingSubtitle">Generating summary, interview questions, and checklist.</p>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Screen 2: Results -->
+    <section id="resultsScreen" class="screen hidden" aria-labelledby="resultsProjectName">
+      <div class="results-header">
+        <div>
+          <div class="results-title-row">
+            <h1 id="resultsProjectName"></h1>
+            <span id="resultsModeBadge" class="mode-pill"></span>
+          </div>
+          <p id="resultsMeta" class="results-meta"></p>
+        </div>
+        <button id="newProjectBtn" type="button" class="btn btn--secondary">← New Project</button>
+      </div>
+
+      <div id="resultsDemoBanner" class="mode-banner mode-banner--demo hidden" role="note"></div>
+
+      <div class="tabs" role="tablist" aria-label="Project analysis sections">
+        <button
+          id="tab-summary"
+          class="tab-btn is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-summary"
+          data-tab="summary"
+        >
+          Summary
+        </button>
+        <button
+          id="tab-interview"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-interview"
+          data-tab="interview"
+        >
+          Interview Practice
+          <span class="tab-count" id="questionsCountBadge">5</span>
+        </button>
+        <button
+          id="tab-checklist"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-checklist"
+          data-tab="checklist"
+        >
+          README Checklist
+          <span class="tab-count" id="checklistCountBadge">0/4</span>
+        </button>
+      </div>
+
+      <!-- Tab Panel 1: Summary -->
+      <div id="panel-summary" class="tab-panel" role="tabpanel" aria-labelledby="tab-summary">
+        <div class="card">
+          <h2 class="card-title">Project Summary</h2>
+          <p id="summaryText" class="summary-text"></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Technologies Mentioned</h2>
+          <div id="techList" class="chip-list"></div>
+          <div id="techEmptyState" class="empty-state hidden">
+            No specific technologies were detected in the README. Mention your languages, frameworks,
+            or tools explicitly so interviewers can scan them quickly.
+          </div>
+        </div>
+
+        <div class="card snapshot-card">
+          <div>
+            <h2 class="card-title">Next Steps</h2>
+            <p id="snapshotText" class="snapshot-text"></p>
+          </div>
+          <div class="snapshot-actions">
+            <button type="button" class="btn btn--primary btn--sm" data-goto-tab="interview">
+              Practice 5 Questions
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="checklist">
+              Review Checklist
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Panel 2: Interview Practice -->
+      <div id="panel-interview" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-interview">
+        <div class="panel-intro">
+          <p>
+            Answer each question in your own words as you would in an internship interview, then
+            request feedback. Responses are grounded in your README.
+          </p>
+        </div>
+        <div id="questionsList" class="questions-list"></div>
+        <div id="questionsEmptyState" class="card empty-state hidden">
+          No interview questions were returned. Try analyzing the project again.
+        </div>
+      </div>
+
+      <!-- Tab Panel 3: README Checklist -->
+      <div id="panel-checklist" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-checklist">
+        <div class="card checklist-overview">
+          <div class="checklist-overview-top">
+            <div>
+              <h2 class="card-title">README Completeness</h2>
+              <p id="checklistScoreText" class="checklist-score-text"></p>
+            </div>
+            <span id="checklistScorePill" class="score-pill"></span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="checklistProgressBar" class="progress-fill"></div>
+          </div>
+        </div>
+        <div id="checklistItems" class="checklist-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>ProjectProof · Local-first student interview practice app</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
